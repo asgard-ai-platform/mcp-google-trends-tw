@@ -1,117 +1,127 @@
-# MCP Server 範本
+# mcp-google-trends-tw
 
-建構 [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) 伺服器的可重用範本，將 AI 可呼叫的工具暴露給 AI 客戶端。[Asgard AI Platform](https://github.com/asgard-ai-platform) 開源生態系的一部分。
+以 **[pytrends](https://github.com/GeneralMills/pytrends)** 包裝 **台灣為主的 [Google 搜尋趨勢](https://trends.google.com/)** 工作流程的 [MCP](https://modelcontextprotocol.io/) 伺服器。不需 API 金鑰；Google 仍可能隨時限流或變更回應格式。
 
 [English](README.md)
 
-## 功能特色
+## 功能
 
-- **stdio JSON-RPC 2.0** — 標準 MCP 傳輸協定
-- **`@mcp.tool()` 裝飾器** — Pydantic 型別化工具註冊
-- **可插拔連接器** — REST、RSS、Scraper、MQTT、GraphQL
-- **可插拔認證** — Bearer Token、API Key、OAuth 2.0、無認證
-- **E2E 測試** — 即時 API 測試執行器
-- **Claude Code 整合** — `.mcp.json` 自動發現 + `CLAUDE.md`
+- **stdio JSON-RPC** — 標準 MCP 傳輸（`mcp-google-trends-tw` 進入點）
+- **台灣預設** — `geo=TW`、`hl=zh-TW`、時區偏移 `480`（UTC+8）
+- **每日與即時熱搜** — `tw_daily_trending_searches`、`tw_realtime_trending_searches`（Google 端點可能因後端改版回傳 404）
+- **搜尋熱度變化** — 最多五組關鍵字，預設台灣或可自訂 `geo`
+- **依地區熱度** — 例如台灣縣市／區域（`resolution` 原樣傳給 pytrends）
+- **關鍵字建議** — Trends 自動完成主題
+- **不需密鑰的測試** — 單元測試 mock `pytrends`；`scripts/auth/test_connection.py` 做即時建議連線煙霧測試
 
-## 如何使用此範本
+## 需求
 
-1. 在 GitHub 上點擊 **「Use this template」**（或 Fork 此 Repo）
-2. 重新命名為 `mcp-{你的服務}` （例如 `mcp-ecpay`）
-3. 透過 init script 初始化 
-4. **選擇連接器** — 保留 `connectors/` 中需要的，刪除其餘
-5. **選擇認證** — 保留 `auth/` 中需要的，刪除其餘
-6. **設定** — 更新 `config/settings.py` 的 API 端點
-7. **建構工具** — 用你的實際工具替換 `tools/sample_tools.py`
+- Python 3.10+
+- 建議使用 [uv](https://github.com/astral-sh/uv)
+- 無需憑證；可選 `.env` 僅調整逾時／語系（見 `.env.example`）
 
-## 快速開始
+## 安裝
 
 ```bash
-# 初始化專案（替換 {service} 佔位符）
-uv run --no-project python scripts/init.py
-
-# 環境設定
+git clone https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
+cd mcp-google-trends-tw
 uv sync
-
-# 設定認證
-cp .env.example .env
-# 編輯 .env 填入你的 API 認證資訊
-
-# 測試連線
-uv run --env-file .env python scripts/auth/test_connection.py
-
-# 啟動伺服器
-uv run --env-file .env python mcp_server.py
 ```
 
-## 專案結構
-
-```
-mcp-{service}/
-├── app.py                  # MCPServer 單例
-├── mcp_server.py           # 入口（stdio 傳輸）
-├── config/settings.py      # API 端點、URL 建構、認證委派
-├── connectors/             # 資料來源連接器（選一個）
-│   ├── rest_client.py      #   HTTP REST（含重試＋分頁）
-│   ├── rss_client.py       #   RSS/Atom 訂閱解析
-│   ├── scraper_client.py   #   網頁爬取（BeautifulSoup）
-│   ├── mqtt_client.py      #   MQTT（IoT / 工業）
-│   └── graphql_client.py   #   GraphQL（Relay 分頁）
-├── auth/                   # 認證模組（選一個）
-│   ├── bearer.py           #   Bearer Token
-│   ├── api_key.py          #   API Key（Header 或 Query Param）
-│   ├── oauth2.py           #   OAuth 2.0 客戶端憑證
-│   └── none.py             #   無認證（公開 API）
-├── tools/                  # 你的 MCP 工具
-│   └── sample_tools.py     #   範例工具（請替換）
-├── tests/test_all_tools.py # E2E 測試執行器
-└── scripts/auth/test_connection.py
-```
-
-## 連接器
-
-| 連接器 | 用途 | 額外依賴 |
-|--------|------|----------|
-| `rest_client.py` | REST API（大多數服務） | 無（使用 `requests`） |
-| `rss_client.py` | RSS/Atom 訂閱（新聞、部落格） | `feedparser` |
-| `scraper_client.py` | 網頁爬取（論壇、公開頁面） | `beautifulsoup4` |
-| `mqtt_client.py` | IoT / 工業（MQTT Broker） | `paho-mqtt` |
-| `graphql_client.py` | GraphQL API（Meta 等） | 無（使用 `requests`） |
-
-## 認證模組
-
-| 模組 | 模式 | 環境變數 |
-|------|------|----------|
-| `bearer.py` | `Authorization: Bearer <token>` | `SERVICE_API_TOKEN` |
-| `api_key.py` | Header 或 Query Param | `SERVICE_API_KEY` |
-| `oauth2.py` | 客戶端憑證 + 自動刷新 | `SERVICE_CLIENT_ID`、`SERVICE_CLIENT_SECRET` |
-| `none.py` | 無認證 | （無） |
-
-## 新增工具
-
-```python
-from app import mcp
-from pydantic import Field
-from connectors.rest_client import api_get
-
-@mcp.tool()
-def get_order(
-    order_id: str = Field(description="要查詢的訂單 ID"),
-) -> dict:
-    """取得特定訂單的詳細資訊。"""
-    return api_get("order_detail", path_params={"order_id": order_id})
-```
-
-## 測試
+執行已安裝的指令：
 
 ```bash
-uv run python scripts/auth/test_connection.py   # 驗證認證資訊
-uv run python tests/test_all_tools.py           # 執行所有工具 E2E 測試
+uv run mcp-google-trends-tw
 ```
+
+從原始碼（stdio MCP）：
+
+```bash
+uv run python mcp_server.py
+```
+
+## 設定
+
+| 變數 | 用途 | 預設 |
+|------|------|------|
+| `GOOGLE_TRENDS_HL` | 介面語系（BCP 47） | `zh-TW` |
+| `GOOGLE_TRENDS_TZ` | pytrends 分鐘偏移 | `480` |
+| `PYTRENDS_TIMEOUT_CONNECT` | 連線逾時（秒） | `10` |
+| `PYTRENDS_TIMEOUT_READ` | 讀取逾時（秒） | `30` |
+
+需要時將 `.env.example` 複製為 `.env`；無需機密。
+
+## MCP 客戶端
+
+**Cursor / Claude Code：** 參考本 repo 的 `.mcp.json`（執行 `uv run mcp-google-trends-tw`）。
+
+**Claude Desktop**（範例）：
+
+```json
+{
+  "mcpServers": {
+    "google-trends-tw": {
+      "command": "uv",
+      "args": ["run", "mcp-google-trends-tw"],
+      "cwd": "/absolute/path/to/mcp-google-trends-tw"
+    }
+  }
+}
+```
+
+## 工具一覽
+
+| 工具 | 說明 |
+|------|------|
+| `tw_daily_trending_searches` | 每日熱門搜尋（`today_searches`），預設 `TW` |
+| `tw_realtime_trending_searches` | 即時搜尋趨勢故事，預設 `TW` |
+| `tw_interest_over_time` | 1–5 組關鍵字熱度（預設 geo `TW`） |
+| `tw_interest_by_region` | 依地區／城市等維度拆解 |
+| `tw_keyword_suggestions` | 關鍵字／主題建議 |
+
+成功時回傳 `status: ok` 與 `data`（表格為 `{ "rows", "columns" }`）。失敗時為 `status: error` 與 `error.type`、`error.message`，通常含 `hint`。
+
+## 使用範例
+
+### 「台灣今天每日熱搜是什麼？」
+
+**AI 呼叫：** `tw_daily_trending_searches()`（可選 `geo` 覆寫）。
+
+### 「比較過去一週在台灣 奶茶 與 手搖飲 的熱度」
+
+**AI 呼叫：** `tw_interest_over_time(keywords=["奶茶", "手搖飲"], timeframe="now 7-d")`
+
+### 「珍珠奶茶 在台灣哪裡搜尋最多？」
+
+**AI 呼叫：** `tw_interest_by_region(keywords=["珍珠奶茶"], resolution="REGION", timeframe="now 7-d")`
+
+### 「幫 台積電 找更精準的趨勢主題建議」
+
+**AI 呼叫：** `tw_keyword_suggestions(keyword="台積電")`
+
+## 開發
+
+```bash
+# 即時建議連線煙霧測試（需網路）
+uv run python scripts/auth/test_connection.py
+
+# 單元測試（mock；不需密鑰）
+uv run python tests/test_all_tools.py
+```
+
+## 架構
+
+```
+stdio → mcp_server.py → app.py（FastMCP）→ tools/google_trends_tools.py → connectors/pytrends_client.py（TaiwanTrendReq）
+```
+
+## 注意事項
+
+- **非官方介面：** pytrends 依賴 Google Trends 非公開行為；Google 可能變更或封鎖端點（404／429）。
+- **頻率限制：** 無公開文件；請拉開呼叫間隔。pytrends 文件提到大量限流後可嘗試約 60 秒間隔。
+- **urllib3：** 本專案將 pytrends 的 `retries` 固定為 `0`，因 pytrends 使用 `Retry(method_whitelist=…)` 與 **urllib3 2.x** 不相容。若需重試，可改 pin `urllib3<2` 或上游修補 pytrends。
+- **每日／即時／舊版熱搜 URL** 可能因區域與 Google 後端而間歇性 **404**。
 
 ## 授權
 
-MIT License — 詳見 [LICENSE](LICENSE)。
-
-## Asgard 生態系
-
-此範本驅動 63+ 個 MCP 伺服器，連接 AI 至電商、金融、政府開放資料、IoT、社群媒體等真實世界服務。查看完整 [Asgard AI Platform](https://github.com/asgard-ai-platform)。
+MIT

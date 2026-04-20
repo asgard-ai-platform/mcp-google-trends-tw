@@ -3,39 +3,39 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-# TODO: Replace {service} with your service name (e.g., "mcp-ecpay")
-name = "mcp-{service}"
+name = "mcp-google-trends-tw"
 version = "0.1.0"
-description = "MCP Server for {Service Name} — AI-callable tools via Model Context Protocol"
+description = "MCP server for Taiwan Google Trends via pytrends (daily/realtime trends, interest over time, regions, suggestions)"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
+keywords = ["mcp", "mcp-server", "google-trends", "pytrends", "taiwan", "model-context-protocol"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
 authors = [
     {name = "Asgard AI Platform", email = "dev@asgard.ai"},
 ]
-
-# Base dependencies (always required)
 dependencies = [
     "requests>=2.31.0",
     "mcp>=1.0.0",
+    "pandas>=2.0.0",
+    "pytrends>=4.9.2",
 ]
 
-# ---------------------------------------------------------------------------
-# Connector-specific dependencies — uncomment what you need:
-# ---------------------------------------------------------------------------
-# RSS connector:
-#   "feedparser>=6.0.0",
-#
-# Scraper connector:
-#   "beautifulsoup4>=4.12.0",
-#
-# MQTT connector:
-#   "paho-mqtt>=2.0.0",
-# ---------------------------------------------------------------------------
+[project.urls]
+Homepage = "https://github.com/asgard-ai-platform/mcp-google-trends-tw"
+Repository = "https://github.com/asgard-ai-platform/mcp-google-trends-tw"
+Issues = "https://github.com/asgard-ai-platform/mcp-google-trends-tw/issues"
 
 [project.scripts]
-# TODO: Replace {service} with your service name
-mcp-service = "mcp_server:main"
+mcp-google-trends-tw = "mcp_server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["config", "connectors", "auth", "tools"]

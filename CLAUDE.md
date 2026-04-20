@@ -1,28 +1,31 @@
-# MCP Server Template
+# mcp-google-trends-tw
 
 ## Overview
-This is a template for building MCP (Model Context Protocol) servers that expose AI-callable tools over stdio JSON-RPC 2.0. Part of the Asgard open-source ecosystem.
+
+MCP (Model Context Protocol) server exposing Taiwan-oriented Google Trends tools via **pytrends** (no API keys).
 
 ## Setup
-```bash
-# Initialize project (replaces {service} placeholders)
-uv run --no-project python scripts/init.py
 
+```bash
 uv sync
 ```
 
 ## Run
+
 ```bash
 uv run python mcp_server.py
+# or
+uv run mcp-google-trends-tw
 ```
 
 ## Test
-```bash
-# Test connection
-uv run --env-file .env python scripts/auth/test_connection.py
 
-# Run all tool tests
-uv run --env-file .env python tests/test_all_tools.py
+```bash
+# Optional live smoke test (suggestions)
+uv run python scripts/auth/test_connection.py
+
+# Unit tests (mocked)
+uv run python tests/test_all_tools.py
 ```
 
 ## Architecture
@@ -30,29 +33,28 @@ uv run --env-file .env python tests/test_all_tools.py
 ```
 stdio (JSON-RPC 2.0)
   → mcp_server.py (entry point, side-effect imports trigger tool registration)
-    → app.py (MCPServer singleton)
-      → tools/*_tools.py (@mcp.tool() decorated functions)
-        → connectors/*_client.py (data source connectors)
-          → auth/*.py (authentication)
-            → config/settings.py (endpoints, URL builder)
+    → app.py (FastMCP singleton)
+      → tools/google_trends_tools.py (@mcp.tool() decorated functions)
+        → connectors/pytrends_client.py (TaiwanTrendReq + helpers)
+          → config/settings.py (TW defaults, optional env overrides)
 ```
 
-### Key Patterns
-- **Singleton**: `app.py` creates the `MCPServer` instance, imported everywhere
+### Key patterns
+
+- **Singleton**: `app.py` creates the `FastMCP` instance, imported everywhere
 - **Decorator registration**: `@mcp.tool()` with Pydantic `Field()` for typed parameters
-- **Side-effect imports**: `mcp_server.py` imports tool modules to trigger registration
-- **Pluggable connectors**: `connectors/` — REST, RSS, Scraper, MQTT, GraphQL
-- **Pluggable auth**: `auth/` — Bearer, API Key, OAuth 2.0, None
+- **Side-effect imports**: `mcp_server.py` imports `tools.google_trends_tools` to register tools
+- **Connector**: `TaiwanTrendReq` subclasses `TrendReq` to pass `tz` into daily/realtime endpoints
 
-### Adding a New Tool
-1. Choose the appropriate tool module in `tools/` (or create a new one)
-2. Import your connector: `from connectors.rest_client import api_get`
-3. Write the tool function with `@mcp.tool()` decorator
-4. Add the module import in `mcp_server.py` (if new module)
-5. Add a test in `tests/test_all_tools.py`
+### Adding a new tool
 
-### Code Conventions
-- English for all code, docstrings, and tool descriptions
-- Use connector helpers — don't call `requests` directly in tools
+1. Add `def` in `tools/google_trends_tools.py` (or a new module + import in `mcp_server.py`)
+2. Use `get_taiwan_client()` and return `dict` with `status` / `data` / `error`
+3. Add a mocked test in `tests/test_google_trends_tools.py`
+
+### Code conventions
+
+- English for code, docstrings, and tool descriptions
+- Use connector helpers — keep raw HTTP inside pytrends
 - All tools return `dict`
 - Use `Pydantic Field()` for parameter descriptions and defaults
