@@ -1,61 +1,96 @@
-# mcp-google-trends-tw
+# MCP 台灣 Google Trends
 
-以 **[pytrends](https://github.com/GeneralMills/pytrends)** 包裝 **台灣為主的 [Google 搜尋趨勢](https://trends.google.com/)** 工作流程的 [MCP](https://modelcontextprotocol.io/) 伺服器。不需 API 金鑰；Google 仍可能隨時限流或變更回應格式。
+[![PyPI version](https://img.shields.io/pypi/v/mcp-google-trends-tw)](https://pypi.org/project/mcp-google-trends-tw/)
+[![Python](https://img.shields.io/pypi/pyversions/mcp-google-trends-tw)](https://pypi.org/project/mcp-google-trends-tw/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
+[![GitHub stars](https://img.shields.io/github/stars/asgard-ai-platform/mcp-google-trends-tw)](https://github.com/asgard-ai-platform/mcp-google-trends-tw/stargazers)
+[![GitHub issues](https://img.shields.io/github/issues/asgard-ai-platform/mcp-google-trends-tw)](https://github.com/asgard-ai-platform/mcp-google-trends-tw/issues)
+[![GitHub last commit](https://img.shields.io/github/last-commit/asgard-ai-platform/mcp-google-trends-tw)](https://github.com/asgard-ai-platform/mcp-google-trends-tw/commits/main)
+
+面向台灣場景的 **Google Trends** MCP 伺服器，透過 [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) 將 pytrends 工具暴露為 AI 可呼叫能力。
 
 [English](README.md)
 
-## 功能
+## 功能特色
 
-- **stdio JSON-RPC** — 標準 MCP 傳輸（`mcp-google-trends-tw` 進入點）
-- **台灣預設** — `geo=TW`、`hl=zh-TW`、時區偏移 `480`（UTC+8）
-- **每日與即時熱搜** — `tw_daily_trending_searches`、`tw_realtime_trending_searches`（Google 端點可能因後端改版回傳 404）
-- **搜尋熱度變化** — 最多五組關鍵字，預設台灣或可自訂 `geo`
-- **依地區熱度** — 例如台灣縣市／區域（`resolution` 原樣傳給 pytrends）
-- **關鍵字建議** — Trends 自動完成主題
-- **不需密鑰的測試** — 單元測試 mock `pytrends`；`scripts/auth/test_connection.py` 做即時建議連線煙霧測試
+- **五個 MCP 工具** — 每日熱搜、即時熱搜、時間趨勢、區域熱度、關鍵字建議
+- **stdio JSON-RPC 2.0** — 標準 MCP 傳輸協定
+- **`@mcp.tool()` 裝飾器** — 型別化工具註冊，統一回傳 `{status, data|error}`
+- **台灣優先預設值** — 預設 `geo=TW` 與台灣導向的 pytrends client 設定
+- **不需 API key** — 使用 pytrends 對接 Google Trends 公開介面
+- **內建錯誤整形** — 將 rate limit 與 upstream failure 包成結構化 MCP 回應
 
-## 需求
+## 可用工具
 
-- Python 3.10+
-- 建議使用 [uv](https://github.com/astral-sh/uv)
-- 無需憑證；可選 `.env` 僅調整逾時／語系（見 `.env.example`）
+| 工具 | 說明 |
+|---|---|
+| `tw_daily_trending_searches` | 取得台灣（或其他 `geo`）當日每日熱搜，回傳排名查詢字串。 |
+| `tw_realtime_trending_searches` | 取得台灣（或其他 `geo`）即時熱門主題，可帶 `category` 與 `count`。 |
+| `tw_interest_over_time` | 比較最多五個關鍵字在指定時間範圍（如 `now 7-d`、`today 3-m`、`today 5-y`）的趨勢變化。 |
+| `tw_interest_by_region` | 取得台灣（或其他 `geo`）各地區對指定關鍵字的熱度分布，可選解析度與低量資料行為。 |
+| `tw_keyword_suggestions` | 取得 Google Trends 的 topic / keyword suggestions，方便先找對查詢詞。 |
+
+## 環境需求
+
+- Python `3.10+`
+- `uv`（建議）或 `pip`
+- 可連到 Google Trends 的網路環境
 
 ## 安裝
+
+### 方式 1 — `uvx`（不安裝，按需執行）
+
+```bash
+uvx mcp-google-trends-tw
+```
+
+### 方式 2 — `pip` / `uv pip`
+
+```bash
+pip install mcp-google-trends-tw
+# 或
+uv pip install mcp-google-trends-tw
+```
+
+安裝後可直接使用 `mcp-google-trends-tw` 指令。
+
+### 方式 3 — 由原始碼安裝
 
 ```bash
 git clone https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
 cd mcp-google-trends-tw
 uv sync
-```
-
-執行已安裝的指令：
-
-```bash
 uv run mcp-google-trends-tw
 ```
 
-從原始碼（stdio MCP）：
+## 使用方式
 
-```bash
-uv run python mcp_server.py
+伺服器透過 stdio 走 MCP 協定，依你的 client 加入設定：
+
+### Claude Desktop
+
+`~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）
+或 `%APPDATA%\Claude\claude_desktop_config.json`（Windows）：
+
+```json
+{
+  "mcpServers": {
+    "google-trends-tw": {
+      "command": "uvx",
+      "args": ["mcp-google-trends-tw"],
+      "env": {
+        "GOOGLE_TRENDS_HL": "zh-TW",
+        "GOOGLE_TRENDS_TZ": "-480"
+      }
+    }
+  }
+}
 ```
 
-## 設定
+### Claude Code
 
-| 變數 | 用途 | 預設 |
-|------|------|------|
-| `GOOGLE_TRENDS_HL` | 介面語系（BCP 47） | `zh-TW` |
-| `GOOGLE_TRENDS_TZ` | pytrends 分鐘偏移 | `480` |
-| `PYTRENDS_TIMEOUT_CONNECT` | 連線逾時（秒） | `10` |
-| `PYTRENDS_TIMEOUT_READ` | 讀取逾時（秒） | `30` |
-
-需要時將 `.env.example` 複製為 `.env`；無需機密。
-
-## MCP 客戶端
-
-**Cursor / Claude Code：** 參考本 repo 的 `.mcp.json`（執行 `uv run mcp-google-trends-tw`）。
-
-**Claude Desktop**（範例）：
+加入專案 `.mcp.json`：
 
 ```json
 {
@@ -63,65 +98,166 @@ uv run python mcp_server.py
     "google-trends-tw": {
       "command": "uv",
       "args": ["run", "mcp-google-trends-tw"],
-      "cwd": "/absolute/path/to/mcp-google-trends-tw"
+      "cwd": "${PWD}",
+      "env": {
+        "PYTHONPATH": "${PWD}",
+        "GOOGLE_TRENDS_HL": "zh-TW",
+        "GOOGLE_TRENDS_TZ": "-480"
+      }
     }
   }
 }
 ```
 
-## 工具一覽
+### Cursor
 
-| 工具 | 說明 |
-|------|------|
-| `tw_daily_trending_searches` | 每日熱門搜尋（`today_searches`），預設 `TW` |
-| `tw_realtime_trending_searches` | 即時搜尋趨勢故事，預設 `TW` |
-| `tw_interest_over_time` | 1–5 組關鍵字熱度（預設 geo `TW`） |
-| `tw_interest_by_region` | 依地區／城市等維度拆解 |
-| `tw_keyword_suggestions` | 關鍵字／主題建議 |
+`~/.cursor/mcp.json`：
 
-成功時回傳 `status: ok` 與 `data`（表格為 `{ "rows", "columns" }`）。失敗時為 `status: error` 與 `error.type`、`error.message`，通常含 `hint`。
+```json
+{
+  "mcpServers": {
+    "google-trends-tw": {
+      "command": "uvx",
+      "args": ["mcp-google-trends-tw"],
+      "env": {
+        "GOOGLE_TRENDS_HL": "zh-TW",
+        "GOOGLE_TRENDS_TZ": "-480"
+      }
+    }
+  }
+}
+```
 
-## 使用範例
+### 環境變數
 
-### 「台灣今天每日熱搜是什麼？」
+| 變數 | 效果 |
+|---|---|
+| `GOOGLE_TRENDS_HL` | 傳給 pytrends 的語言設定（預設台灣導向 locale）。 |
+| `GOOGLE_TRENDS_TZ` | 傳給 pytrends 的 timezone offset。 |
+| `PYTRENDS_TIMEOUT_CONNECT` | connect timeout override。 |
+| `PYTRENDS_TIMEOUT_READ` | read timeout override。 |
 
-**AI 呼叫：** `tw_daily_trending_searches()`（可選 `geo` 覆寫）。
+MCP server 是由 client 啟動的，不是從你的 shell 啟動；在 `~/.zshrc` 或 `~/.bashrc` export 的變數 **不會** 自動進到 server。請把變數放進 client config 的 `env` 區塊，改完後重啟 client。
 
-### 「比較過去一週在台灣 奶茶 與 手搖飲 的熱度」
+## 工具使用範例
 
-**AI 呼叫：** `tw_interest_over_time(keywords=["奶茶", "手搖飲"], timeframe="now 7-d")`
+> **You：** 今天台灣熱門搜尋是什麼？
 
-### 「珍珠奶茶 在台灣哪裡搜尋最多？」
+**AI call：** `google-trends-tw - tw_daily_trending_searches (MCP)()`
 
-**AI 呼叫：** `tw_interest_by_region(keywords=["珍珠奶茶"], resolution="REGION", timeframe="now 7-d")`
+```json
+{
+  "status": "ok",
+  "geo": "TW",
+  "data": {
+    "ranked_queries": [
+      "台股",
+      "颱風",
+      "演唱會"
+    ]
+  }
+}
+```
 
-### 「幫 台積電 找更精準的趨勢主題建議」
+**Result：** Tool 已回傳台灣今日每日熱搜排行。
 
-**AI 呼叫：** `tw_keyword_suggestions(keyword="台積電")`
+> **You：** 比較 Threads 跟 X 在台灣這個月的熱度變化。
+
+**AI call：** `google-trends-tw - tw_interest_over_time (MCP)(keywords: ["Threads", "X"], timeframe: "today 1-m")`
+
+```json
+{
+  "status": "ok",
+  "geo": "TW",
+  "data": {
+    "rows": [
+      {"date": "2026-05-01", "Threads": 45, "X": 32},
+      {"date": "2026-05-02", "Threads": 47, "X": 30}
+    ]
+  }
+}
+```
+
+**Result：** 你可以直接比較這兩個關鍵字在指定時窗內的 normalized search interest。
+
+> **You：** 幫我看「滑雪」在台灣各地哪裡最熱。
+
+**AI call：** `google-trends-tw - tw_interest_by_region (MCP)(keywords: ["滑雪"], timeframe: "today 12-m", resolution: "REGION")`
+
+```json
+{
+  "status": "ok",
+  "geo": "TW",
+  "data": {
+    "rows": [
+      {"geoName": "台北市", "滑雪": 100},
+      {"geoName": "新北市", "滑雪": 84}
+    ]
+  }
+}
+```
+
+**Result：** 區域拆解有助於判斷某個主題在台灣哪裡最有聲量。
+
+> **You：** 幫我找「AI agent」的相關 topic 建議。
+
+**AI call：** `google-trends-tw - tw_keyword_suggestions (MCP)(keyword: "AI agent")`
+
+```json
+{
+  "status": "ok",
+  "geo": "TW",
+  "data": {
+    "suggestions": [
+      {"title": "AI assistant", "type": "Topic"},
+      {"title": "Autonomous agent", "type": "Topic"}
+    ]
+  }
+}
+```
+
+**Result：** 當你還不確定最佳查詢詞時，suggestions 很適合先拿來 refine topic token。
+
+## 專案結構
+
+```text
+mcp-google-trends-tw/
+├── app.py                         # FastMCP 單例
+├── mcp_server.py                  # 入口（stdio 傳輸）
+├── config/settings.py             # 台灣預設值與可選 env override
+├── connectors/pytrends_client.py  # pytrends wrapper 與 dataframe helper
+├── tools/google_trends_tools.py   # 五個 Google Trends 工具
+├── scripts/auth/test_connection.py
+└── tests/
+    └── test_*.py                  # mocked unit tests 與 tool checks
+```
 
 ## 開發
 
 ```bash
-# 即時建議連線煙霧測試（需網路）
+# Setup
+uv sync
+
+# Live suggestions smoke test
 uv run python scripts/auth/test_connection.py
 
-# 單元測試（mock；不需密鑰）
+# Unit tests（mocked）
 uv run python tests/test_all_tools.py
+
+# Run server locally
+uv run mcp-google-trends-tw
 ```
 
-## 架構
-
-```
-stdio → mcp_server.py → app.py（FastMCP）→ tools/google_trends_tools.py → connectors/pytrends_client.py（TaiwanTrendReq）
-```
-
-## 注意事項
-
-- **非官方介面：** pytrends 依賴 Google Trends 非公開行為；Google 可能變更或封鎖端點（404／429）。
-- **頻率限制：** 無公開文件；請拉開呼叫間隔。pytrends 文件提到大量限流後可嘗試約 60 秒間隔。
-- **urllib3：** 本專案將 pytrends 的 `retries` 固定為 `0`，因 pytrends 使用 `Retry(method_whitelist=…)` 與 **urllib3 2.x** 不相容。若需重試，可改 pin `urllib3<2` 或上游修補 pytrends。
-- **每日／即時／舊版熱搜 URL** 可能因區域與 Google 後端而間歇性 **404**。
+`scripts/auth/test_connection.py` 會做不需密鑰的 connectivity smoke test。
 
 ## 授權
 
-MIT
+MIT License — 詳見 [LICENSE](LICENSE)。
+
+## Google Trends 注意事項與聲明
+
+本專案使用的是 **pytrends**，屬於 Google Trends 的 unofficial client，並非 Google 官方 API。
+
+> **請注意：** Google 可能會對 Trends endpoint 做 rate limit、回傳格式調整，或暫時封鎖。server 會把這些 failure 包成結構化 MCP error，但實務上仍應預期 upstream 偶發不穩，尤其在短時間重複輪詢或大量查詢時。
+
+另外，Google Trends 的數值是 normalized 後的相對熱度，應以相對比較來理解，而不是把它當成原始搜尋量。

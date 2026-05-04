@@ -1,61 +1,96 @@
-# mcp-google-trends-tw
+# MCP Google Trends Taiwan
 
-[MCP](https://modelcontextprotocol.io/) server that exposes **Taiwan-focused [Google Trends](https://trends.google.com/)** workflows through **[pytrends](https://github.com/GeneralMills/pytrends)**. No API keys: Google may still throttle or change responses at any time.
+[![PyPI version](https://img.shields.io/pypi/v/mcp-google-trends-tw)](https://pypi.org/project/mcp-google-trends-tw/)
+[![Python](https://img.shields.io/pypi/pyversions/mcp-google-trends-tw)](https://pypi.org/project/mcp-google-trends-tw/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
+[![GitHub stars](https://img.shields.io/github/stars/asgard-ai-platform/mcp-google-trends-tw)](https://github.com/asgard-ai-platform/mcp-google-trends-tw/stargazers)
+[![GitHub issues](https://img.shields.io/github/issues/asgard-ai-platform/mcp-google-trends-tw)](https://github.com/asgard-ai-platform/mcp-google-trends-tw/issues)
+[![GitHub last commit](https://img.shields.io/github/last-commit/asgard-ai-platform/mcp-google-trends-tw)](https://github.com/asgard-ai-platform/mcp-google-trends-tw/commits/main)
+
+An MCP server for **Taiwan-oriented Google Trends** queries, exposing pytrends-based tools over [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
 
 [繁體中文](README.zh-TW.md)
 
 ## Features
 
-- **stdio JSON-RPC** — standard MCP transport (`mcp-google-trends-tw` entry point)
-- **Taiwan defaults** — `geo=TW`, `hl=zh-TW`, timezone offset `480` (UTC+8) via `TrendReq`
-- **Daily & realtime trending** — `tw_daily_trending_searches`, `tw_realtime_trending_searches` (Google endpoints may return 404 as their backend changes)
-- **Interest over time** — up to five keywords, Taiwan or custom `geo`
-- **Interest by region** — e.g. cities / regions within Taiwan (`resolution` passthrough)
-- **Keyword suggestions** — Trends autocomplete topics
-- **Tests without secrets** — unit tests mock `pytrends`; `scripts/auth/test_connection.py` does a live suggestions smoke test
+- **Five MCP tools** — daily trends, realtime trends, interest over time, interest by region, and keyword suggestions
+- **stdio JSON-RPC 2.0** — standard MCP transport protocol
+- **`@mcp.tool()` decorator** — typed tool registration with consistent `{status, data|error}` responses
+- **Taiwan-first defaults** — defaults to `geo=TW` and Taiwan-oriented pytrends client settings
+- **No API keys required** — uses the unofficial pytrends client against Google's public Trends surface
+- **Built-in error shaping** — wraps rate limits and upstream errors into structured MCP responses
 
-## Prerequisites
+## Available Tools
 
-- Python 3.10+
-- [uv](https://github.com/astral-sh/uv) recommended
-- No credentials; optional `.env` only tunes timeouts / language (see `.env.example`)
+| Tool | Description |
+|---|---|
+| `tw_daily_trending_searches` | Get Google's daily trending searches for Taiwan (or another `geo`). Returns ranked queries for the day. |
+| `tw_realtime_trending_searches` | Get realtime trending stories for Taiwan (or another `geo`) with optional `category` and `count`. |
+| `tw_interest_over_time` | Compare up to five keywords over a timeframe such as `now 7-d`, `today 3-m`, or `today 5-y`. |
+| `tw_interest_by_region` | Break down keyword interest by sub-region within Taiwan (or another `geo`) with optional resolution and low-volume handling. |
+| `tw_keyword_suggestions` | Get Google Trends topic / keyword suggestions for refining a query. |
+
+## Requirements
+
+- Python `3.10+`
+- One of: `uv` (recommended) or `pip`
+- Network access to Google Trends
 
 ## Installation
+
+### Option 1 — `uvx` (no install, runs on demand)
+
+```bash
+uvx mcp-google-trends-tw
+```
+
+### Option 2 — `pip` / `uv pip`
+
+```bash
+pip install mcp-google-trends-tw
+# or
+uv pip install mcp-google-trends-tw
+```
+
+After install, the `mcp-google-trends-tw` console script is available.
+
+### Option 3 — From source
 
 ```bash
 git clone https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
 cd mcp-google-trends-tw
 uv sync
-```
-
-Run the installed console script:
-
-```bash
 uv run mcp-google-trends-tw
 ```
 
-From source (stdio MCP server):
+## Usage
 
-```bash
-uv run python mcp_server.py
+The server speaks MCP over stdio. Add it to your client of choice:
+
+### Claude Desktop
+
+`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
+or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+
+```json
+{
+  "mcpServers": {
+    "google-trends-tw": {
+      "command": "uvx",
+      "args": ["mcp-google-trends-tw"],
+      "env": {
+        "GOOGLE_TRENDS_HL": "zh-TW",
+        "GOOGLE_TRENDS_TZ": "-480"
+      }
+    }
+  }
+}
 ```
 
-## Configuration
+### Claude Code
 
-| Variable | Purpose | Default |
-|----------|---------|---------|
-| `GOOGLE_TRENDS_HL` | Host language (BCP 47) | `zh-TW` |
-| `GOOGLE_TRENDS_TZ` | Minutes offset for pytrends | `480` |
-| `PYTRENDS_TIMEOUT_CONNECT` | Connect timeout (seconds) | `10` |
-| `PYTRENDS_TIMEOUT_READ` | Read timeout (seconds) | `30` |
-
-Copy `.env.example` to `.env` if you want to set these; nothing is secret.
-
-## MCP clients
-
-**Cursor / Claude Code:** see `.mcp.json` in this repo (runs `uv run mcp-google-trends-tw`).
-
-**Claude Desktop** (example):
+Add to your project's `.mcp.json`:
 
 ```json
 {
@@ -63,65 +98,166 @@ Copy `.env.example` to `.env` if you want to set these; nothing is secret.
     "google-trends-tw": {
       "command": "uv",
       "args": ["run", "mcp-google-trends-tw"],
-      "cwd": "/absolute/path/to/mcp-google-trends-tw"
+      "cwd": "${PWD}",
+      "env": {
+        "PYTHONPATH": "${PWD}",
+        "GOOGLE_TRENDS_HL": "zh-TW",
+        "GOOGLE_TRENDS_TZ": "-480"
+      }
     }
   }
 }
 ```
 
-## Tools
+### Cursor
 
-| Tool | Description |
-|------|-------------|
-| `tw_daily_trending_searches` | Daily trending searches (`today_searches`), default geo `TW` |
-| `tw_realtime_trending_searches` | Realtime trending stories, default `TW` |
-| `tw_interest_over_time` | Interest over time for 1–5 keywords (default geo `TW`) |
-| `tw_interest_by_region` | Breakdown by region / city / etc. |
-| `tw_keyword_suggestions` | Autocomplete / topic suggestions |
+`~/.cursor/mcp.json`:
 
-Successful results return `status: ok` and a `data` object (tables as `{ "rows", "columns" }`). Errors return `status: error` with `error.type`, `error.message`, and often a `hint`.
+```json
+{
+  "mcpServers": {
+    "google-trends-tw": {
+      "command": "uvx",
+      "args": ["mcp-google-trends-tw"],
+      "env": {
+        "GOOGLE_TRENDS_HL": "zh-TW",
+        "GOOGLE_TRENDS_TZ": "-480"
+      }
+    }
+  }
+}
+```
 
-## Usage examples
+### Environment Variables
 
-### “What are today’s daily trending searches in Taiwan?”
+| Variable | Effect |
+|---|---|
+| `GOOGLE_TRENDS_HL` | UI / response language passed to pytrends (default Taiwan-oriented locale). |
+| `GOOGLE_TRENDS_TZ` | Timezone offset passed to pytrends. |
+| `PYTRENDS_TIMEOUT_CONNECT` | Connect timeout override. |
+| `PYTRENDS_TIMEOUT_READ` | Read timeout override. |
 
-**AI calls:** `tw_daily_trending_searches()` (optional `geo` override).
+MCP servers are launched by the MCP client, not by your shell — exporting a variable in `~/.zshrc` or `~/.bashrc` **will not** reach the server. Put variables in the client config's `env` block and restart the client after editing.
 
-### “Compare interest for 奶茶 vs 手搖飲 over the last week in Taiwan”
+## Example Tool Usage
 
-**AI calls:** `tw_interest_over_time(keywords=["奶茶", "手搖飲"], timeframe="now 7-d")`
+> **You:** What are today's trending searches in Taiwan?
 
-### “Where in Taiwan is 珍珠奶茶 searched most?”
+**AI call:** `google-trends-tw - tw_daily_trending_searches (MCP)()`
 
-**AI calls:** `tw_interest_by_region(keywords=["珍珠奶茶"], resolution="REGION", timeframe="now 7-d")`
+```json
+{
+  "status": "ok",
+  "geo": "TW",
+  "data": {
+    "ranked_queries": [
+      "台股",
+      "颱風",
+      "演唱會"
+    ]
+  }
+}
+```
 
-### “Suggest refined topics for 台積電”
+**Result:** The tool returned today's ranked daily searches for Taiwan.
 
-**AI calls:** `tw_keyword_suggestions(keyword="台積電")`
+> **You:** Compare interest over time for Threads and X in Taiwan this month.
+
+**AI call:** `google-trends-tw - tw_interest_over_time (MCP)(keywords: ["Threads", "X"], timeframe: "today 1-m")`
+
+```json
+{
+  "status": "ok",
+  "geo": "TW",
+  "data": {
+    "rows": [
+      {"date": "2026-05-01", "Threads": 45, "X": 32},
+      {"date": "2026-05-02", "Threads": 47, "X": 30}
+    ]
+  }
+}
+```
+
+**Result:** You can directly compare normalized search interest between the two keywords over the requested timeframe.
+
+> **You:** Show regional interest for the keyword '滑雪'.
+
+**AI call:** `google-trends-tw - tw_interest_by_region (MCP)(keywords: ["滑雪"], timeframe: "today 12-m", resolution: "REGION")`
+
+```json
+{
+  "status": "ok",
+  "geo": "TW",
+  "data": {
+    "rows": [
+      {"geoName": "台北市", "滑雪": 100},
+      {"geoName": "新北市", "滑雪": 84}
+    ]
+  }
+}
+```
+
+**Result:** Regional breakdown helps show where a topic is strongest within Taiwan.
+
+> **You:** Suggest related topics for 'AI agent'.
+
+**AI call:** `google-trends-tw - tw_keyword_suggestions (MCP)(keyword: "AI agent")`
+
+```json
+{
+  "status": "ok",
+  "geo": "TW",
+  "data": {
+    "suggestions": [
+      {"title": "AI assistant", "type": "Topic"},
+      {"title": "Autonomous agent", "type": "Topic"}
+    ]
+  }
+}
+```
+
+**Result:** Suggestions are useful when you need a better topic token before running interest queries.
+
+## Project Structure
+
+```text
+mcp-google-trends-tw/
+├── app.py                         # FastMCP singleton
+├── mcp_server.py                  # Entry point (stdio transport)
+├── config/settings.py             # Taiwan defaults and optional env overrides
+├── connectors/pytrends_client.py  # pytrends wrapper and dataframe helpers
+├── tools/google_trends_tools.py   # Five Google Trends tools
+├── scripts/auth/test_connection.py
+└── tests/
+    └── test_*.py                  # mocked unit tests and tool checks
+```
 
 ## Development
 
 ```bash
-# Live suggestions smoke test (network)
+# Setup
+uv sync
+
+# Live suggestions smoke test
 uv run python scripts/auth/test_connection.py
 
-# Unit tests (mocked; no secrets)
+# Unit tests (mocked)
 uv run python tests/test_all_tools.py
+
+# Run server locally
+uv run mcp-google-trends-tw
 ```
 
-## Architecture
-
-```
-stdio → mcp_server.py → app.py (FastMCP) → tools/google_trends_tools.py → connectors/pytrends_client.py (TaiwanTrendReq)
-```
-
-## Caveats
-
-- **Unofficial API:** pytrends scrapes Google Trends; Google can change or block endpoints (404/429).
-- **Rate limits:** Not documented; space out calls. pytrends docs mention ~60s waits after heavy throttling.
-- **urllib3:** This server keeps pytrends `retries=0` because pytrends’ `Retry(method_whitelist=…)` is incompatible with **urllib3 2.x**. To use retries, pin `urllib3<2` or patch upstream pytrends.
-- **Daily / realtime / legacy hot-trends URLs** may intermittently return **404** depending on region and Google’s backend.
+See `scripts/auth/test_connection.py` for the no-secret connectivity smoke test.
 
 ## License
 
-MIT
+MIT License — see [LICENSE](LICENSE) for details.
+
+## Google Trends Notes & Disclaimer
+
+This project uses **pytrends**, an unofficial client for Google Trends. It does not use an official Google API.
+
+> **Please note:** Google can rate-limit, reshape, or temporarily block Trends endpoints. The server wraps those failures into structured MCP errors, but you should still expect occasional upstream instability, especially during repeated polling or bulk queries.
+
+Because the data is normalized by Google Trends, values are best interpreted comparatively rather than as raw search-volume counts.
