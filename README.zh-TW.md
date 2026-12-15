@@ -25,8 +25,6 @@
 
 ### 安裝
 
-本套件尚未發布到 PyPI，以下指令皆直接由 GitHub 安裝。
-
 **環境需求**
 
 - Python `3.10+`
@@ -36,15 +34,15 @@
 #### 方式 1 — `uvx`（不安裝，按需執行）
 
 ```bash
-uvx --from git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git mcp-google-trends-tw
+uvx mcp-google-trends-tw
 ```
 
 #### 方式 2 — `pip` / `uv pip`
 
 ```bash
-pip install git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
+pip install mcp-google-trends-tw
 # or
-uv pip install git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
+uv pip install mcp-google-trends-tw
 ```
 
 安裝後即可使用 `mcp-google-trends-tw` 指令。
@@ -91,7 +89,7 @@ uv run mcp-google-trends-tw
   "mcpServers": {
     "google-trends-tw": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git", "mcp-google-trends-tw"],
+      "args": ["mcp-google-trends-tw"],
       "env": {
         "GOOGLE_TRENDS_HL": "zh-TW",
         "GOOGLE_TRENDS_TZ": "-480"
@@ -110,7 +108,7 @@ uv run mcp-google-trends-tw
   "mcpServers": {
     "google-trends-tw": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git", "mcp-google-trends-tw"],
+      "args": ["mcp-google-trends-tw"],
       "env": {
         "GOOGLE_TRENDS_HL": "zh-TW",
         "GOOGLE_TRENDS_TZ": "-480"
