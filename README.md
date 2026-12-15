@@ -3,16 +3,16 @@
 [![PyPI version](https://img.shields.io/pypi/v/mcp-google-trends-tw)](https://pypi.org/project/mcp-google-trends-tw/)
 [![Python](https://img.shields.io/pypi/pyversions/mcp-google-trends-tw)](https://pypi.org/project/mcp-google-trends-tw/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
 [![GitHub stars](https://img.shields.io/github/stars/asgard-ai-platform/mcp-google-trends-tw)](https://github.com/asgard-ai-platform/mcp-google-trends-tw/stargazers)
 [![GitHub issues](https://img.shields.io/github/issues/asgard-ai-platform/mcp-google-trends-tw)](https://github.com/asgard-ai-platform/mcp-google-trends-tw/issues)
 [![GitHub last commit](https://img.shields.io/github/last-commit/asgard-ai-platform/mcp-google-trends-tw)](https://github.com/asgard-ai-platform/mcp-google-trends-tw/commits/main)
-
-An MCP server for **Taiwan-oriented Google Trends** queries, exposing pytrends-based tools over [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
+[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
 
 [繁體中文](README.zh-TW.md)
 
-## Features
+An MCP server for **Taiwan-oriented Google Trends** queries, exposing pytrends-based tools over [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
+
+## What This Does
 
 - **Five MCP tools** — daily trends, realtime trends, interest over time, interest by region, and keyword suggestions
 - **stdio JSON-RPC 2.0** — standard MCP transport protocol
@@ -21,41 +21,35 @@ An MCP server for **Taiwan-oriented Google Trends** queries, exposing pytrends-b
 - **No API keys required** — uses the unofficial pytrends client against Google's public Trends surface
 - **Built-in error shaping** — wraps rate limits and upstream errors into structured MCP responses
 
-## Available Tools
+## Quick Start
 
-| Tool | Description |
-|---|---|
-| `tw_daily_trending_searches` | Get Google's daily trending searches for Taiwan (or another `geo`). Returns ranked queries for the day. |
-| `tw_realtime_trending_searches` | Get realtime trending stories for Taiwan (or another `geo`) with optional `category` and `count`. |
-| `tw_interest_over_time` | Compare up to five keywords over a timeframe such as `now 7-d`, `today 3-m`, or `today 5-y`. |
-| `tw_interest_by_region` | Break down keyword interest by sub-region within Taiwan (or another `geo`) with optional resolution and low-volume handling. |
-| `tw_keyword_suggestions` | Get Google Trends topic / keyword suggestions for refining a query. |
+### Install
 
-## Requirements
+This package is not yet published on PyPI, so the commands below install directly from GitHub.
+
+**Requirements**
 
 - Python `3.10+`
 - One of: `uv` (recommended) or `pip`
 - Network access to Google Trends
 
-## Installation
-
-### Option 1 — `uvx` (no install, runs on demand)
+#### Option 1 — `uvx` (no install, runs on demand)
 
 ```bash
-uvx mcp-google-trends-tw
+uvx --from git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git mcp-google-trends-tw
 ```
 
-### Option 2 — `pip` / `uv pip`
+#### Option 2 — `pip` / `uv pip`
 
 ```bash
-pip install mcp-google-trends-tw
+pip install git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
 # or
-uv pip install mcp-google-trends-tw
+uv pip install git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
 ```
 
 After install, the `mcp-google-trends-tw` console script is available.
 
-### Option 3 — From source
+#### Option 3 — From source
 
 ```bash
 git clone https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
@@ -64,31 +58,9 @@ uv sync
 uv run mcp-google-trends-tw
 ```
 
-## Usage
-
 The server speaks MCP over stdio. Add it to your client of choice:
 
-### Claude Desktop
-
-`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
-or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
-
-```json
-{
-  "mcpServers": {
-    "google-trends-tw": {
-      "command": "uvx",
-      "args": ["mcp-google-trends-tw"],
-      "env": {
-        "GOOGLE_TRENDS_HL": "zh-TW",
-        "GOOGLE_TRENDS_TZ": "-480"
-      }
-    }
-  }
-}
-```
-
-### Claude Code
+### Use with Claude Code
 
 Add to your project's `.mcp.json`:
 
@@ -109,7 +81,27 @@ Add to your project's `.mcp.json`:
 }
 ```
 
-### Cursor
+### Use with Claude Desktop
+
+`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
+or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+
+```json
+{
+  "mcpServers": {
+    "google-trends-tw": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git", "mcp-google-trends-tw"],
+      "env": {
+        "GOOGLE_TRENDS_HL": "zh-TW",
+        "GOOGLE_TRENDS_TZ": "-480"
+      }
+    }
+  }
+}
+```
+
+### Use with Cursor
 
 `~/.cursor/mcp.json`:
 
@@ -118,7 +110,7 @@ Add to your project's `.mcp.json`:
   "mcpServers": {
     "google-trends-tw": {
       "command": "uvx",
-      "args": ["mcp-google-trends-tw"],
+      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git", "mcp-google-trends-tw"],
       "env": {
         "GOOGLE_TRENDS_HL": "zh-TW",
         "GOOGLE_TRENDS_TZ": "-480"
@@ -138,6 +130,16 @@ Add to your project's `.mcp.json`:
 | `PYTRENDS_TIMEOUT_READ` | Read timeout override. |
 
 MCP servers are launched by the MCP client, not by your shell — exporting a variable in `~/.zshrc` or `~/.bashrc` **will not** reach the server. Put variables in the client config's `env` block and restart the client after editing.
+
+## Tools (5)
+
+| Tool | Description |
+|---|---|
+| `tw_daily_trending_searches` | Get Google's daily trending searches for Taiwan (or another `geo`). Returns ranked queries for the day. |
+| `tw_realtime_trending_searches` | Get realtime trending stories for Taiwan (or another `geo`) with optional `category` and `count`. |
+| `tw_interest_over_time` | Compare up to five keywords over a timeframe such as `now 7-d`, `today 3-m`, or `today 5-y`. |
+| `tw_interest_by_region` | Break down keyword interest by sub-region within Taiwan (or another `geo`) with optional resolution and low-volume handling. |
+| `tw_keyword_suggestions` | Get Google Trends topic / keyword suggestions for refining a query. |
 
 ## Example Tool Usage
 
