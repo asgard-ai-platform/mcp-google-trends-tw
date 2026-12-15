@@ -21,41 +21,35 @@
 - **不需 API key** — 使用 pytrends 對接 Google Trends 公開介面
 - **內建錯誤整形** — 將 rate limit 與 upstream failure 包成結構化 MCP 回應
 
-## 可用工具
+## 快速開始
 
-| 工具 | 說明 |
-|---|---|
-| `tw_daily_trending_searches` | 取得台灣（或其他 `geo`）當日每日熱搜，回傳排名查詢字串。 |
-| `tw_realtime_trending_searches` | 取得台灣（或其他 `geo`）即時熱門主題，可帶 `category` 與 `count`。 |
-| `tw_interest_over_time` | 比較最多五個關鍵字在指定時間範圍（如 `now 7-d`、`today 3-m`、`today 5-y`）的趨勢變化。 |
-| `tw_interest_by_region` | 取得台灣（或其他 `geo`）各地區對指定關鍵字的熱度分布，可選解析度與低量資料行為。 |
-| `tw_keyword_suggestions` | 取得 Google Trends 的 topic / keyword suggestions，方便先找對查詢詞。 |
+### 安裝
 
-## 環境需求
+本套件尚未發布到 PyPI，以下指令皆直接由 GitHub 安裝。
+
+**環境需求**
 
 - Python `3.10+`
-- `uv`（建議）或 `pip`
-- 可連到 Google Trends 的網路環境
+- `uv`（建議）或 `pip` 擇一
+- 可連線至 Google Trends 的網路環境
 
-## 安裝
-
-### 方式 1 — `uvx`（不安裝，按需執行）
+#### 方式 1 — `uvx`（不安裝，按需執行）
 
 ```bash
-uvx mcp-google-trends-tw
+uvx --from git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git mcp-google-trends-tw
 ```
 
-### 方式 2 — `pip` / `uv pip`
+#### 方式 2 — `pip` / `uv pip`
 
 ```bash
-pip install mcp-google-trends-tw
-# 或
-uv pip install mcp-google-trends-tw
+pip install git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
+# or
+uv pip install git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
 ```
 
-安裝後可直接使用 `mcp-google-trends-tw` 指令。
+安裝後即可使用 `mcp-google-trends-tw` 指令。
 
-### 方式 3 — 由原始碼安裝
+#### 方式 3 — 由原始碼安裝
 
 ```bash
 git clone https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
@@ -64,33 +58,11 @@ uv sync
 uv run mcp-google-trends-tw
 ```
 
-## 使用方式
+伺服器透過 stdio 走 MCP 協定，請依你使用的 client 加入設定：
 
-伺服器透過 stdio 走 MCP 協定，依你的 client 加入設定：
+### 搭配 Claude Code 使用
 
-### Claude Desktop
-
-`~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）
-或 `%APPDATA%\Claude\claude_desktop_config.json`（Windows）：
-
-```json
-{
-  "mcpServers": {
-    "google-trends-tw": {
-      "command": "uvx",
-      "args": ["mcp-google-trends-tw"],
-      "env": {
-        "GOOGLE_TRENDS_HL": "zh-TW",
-        "GOOGLE_TRENDS_TZ": "-480"
-      }
-    }
-  }
-}
-```
-
-### Claude Code
-
-加入專案 `.mcp.json`：
+加入專案的 `.mcp.json`：
 
 ```json
 {
@@ -109,7 +81,27 @@ uv run mcp-google-trends-tw
 }
 ```
 
-### Cursor
+### 搭配 Claude Desktop 使用
+
+`~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）
+或 `%APPDATA%\Claude\claude_desktop_config.json`（Windows）：
+
+```json
+{
+  "mcpServers": {
+    "google-trends-tw": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git", "mcp-google-trends-tw"],
+      "env": {
+        "GOOGLE_TRENDS_HL": "zh-TW",
+        "GOOGLE_TRENDS_TZ": "-480"
+      }
+    }
+  }
+}
+```
+
+### 搭配 Cursor 使用
 
 `~/.cursor/mcp.json`：
 
@@ -118,7 +110,7 @@ uv run mcp-google-trends-tw
   "mcpServers": {
     "google-trends-tw": {
       "command": "uvx",
-      "args": ["mcp-google-trends-tw"],
+      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git", "mcp-google-trends-tw"],
       "env": {
         "GOOGLE_TRENDS_HL": "zh-TW",
         "GOOGLE_TRENDS_TZ": "-480"
@@ -132,12 +124,22 @@ uv run mcp-google-trends-tw
 
 | 變數 | 效果 |
 |---|---|
-| `GOOGLE_TRENDS_HL` | 傳給 pytrends 的語言設定（預設台灣導向 locale）。 |
-| `GOOGLE_TRENDS_TZ` | 傳給 pytrends 的 timezone offset。 |
-| `PYTRENDS_TIMEOUT_CONNECT` | connect timeout override。 |
-| `PYTRENDS_TIMEOUT_READ` | read timeout override。 |
+| `GOOGLE_TRENDS_HL` | 傳給 pytrends 的介面 / 回應語言（預設為台灣語系）。 |
+| `GOOGLE_TRENDS_TZ` | 傳給 pytrends 的時區偏移。 |
+| `PYTRENDS_TIMEOUT_CONNECT` | 覆寫連線逾時設定。 |
+| `PYTRENDS_TIMEOUT_READ` | 覆寫讀取逾時設定。 |
 
-MCP server 是由 client 啟動的，不是從你的 shell 啟動；在 `~/.zshrc` 或 `~/.bashrc` export 的變數 **不會** 自動進到 server。請把變數放進 client config 的 `env` 區塊，改完後重啟 client。
+MCP 伺服器是由 MCP client 啟動，而不是由你的 shell 啟動；在 `~/.zshrc` 或 `~/.bashrc` 中 export 的變數**不會**傳給伺服器。請把變數放進 client 設定的 `env` 區塊，修改後重新啟動 client。
+
+## 工具（5）
+
+| 工具 | 說明 |
+|---|---|
+| `tw_daily_trending_searches` | 取得 Google 台灣（或其他 `geo`）的每日熱門搜尋，回傳當日排序後的查詢。 |
+| `tw_realtime_trending_searches` | 取得台灣（或其他 `geo`）的即時熱門話題，可選填 `category` 與 `count`。 |
+| `tw_interest_over_time` | 在指定時間範圍（例如 `now 7-d`、`today 3-m` 或 `today 5-y`）內比較最多五個關鍵字的搜尋熱度。 |
+| `tw_interest_by_region` | 依台灣（或其他 `geo`）的次級地區拆解關鍵字熱度，可選填解析度與低搜尋量處理方式。 |
+| `tw_keyword_suggestions` | 取得 Google Trends 的主題 / 關鍵字建議，用來調整查詢。 |
 
 ## 工具使用範例
 
