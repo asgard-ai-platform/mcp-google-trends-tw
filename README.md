@@ -25,8 +25,6 @@ An MCP server for **Taiwan-oriented Google Trends** queries, exposing pytrends-b
 
 ### Install
 
-This package is not yet published on PyPI, so the commands below install directly from GitHub.
-
 **Requirements**
 
 - Python `3.10+`
@@ -36,15 +34,15 @@ This package is not yet published on PyPI, so the commands below install directl
 #### Option 1 — `uvx` (no install, runs on demand)
 
 ```bash
-uvx --from git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git mcp-google-trends-tw
+uvx mcp-google-trends-tw
 ```
 
 #### Option 2 — `pip` / `uv pip`
 
 ```bash
-pip install git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
+pip install mcp-google-trends-tw
 # or
-uv pip install git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git
+uv pip install mcp-google-trends-tw
 ```
 
 After install, the `mcp-google-trends-tw` console script is available.
@@ -91,7 +89,7 @@ or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
   "mcpServers": {
     "google-trends-tw": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git", "mcp-google-trends-tw"],
+      "args": ["mcp-google-trends-tw"],
       "env": {
         "GOOGLE_TRENDS_HL": "zh-TW",
         "GOOGLE_TRENDS_TZ": "-480"
@@ -110,7 +108,7 @@ or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
   "mcpServers": {
     "google-trends-tw": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-google-trends-tw.git", "mcp-google-trends-tw"],
+      "args": ["mcp-google-trends-tw"],
       "env": {
         "GOOGLE_TRENDS_HL": "zh-TW",
         "GOOGLE_TRENDS_TZ": "-480"
